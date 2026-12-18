@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scale Roulette</title>
+<meta name="claude:search" content="A guitar practice tool. Press one button to get a random key, major or minor, and a scale box from 1 to 5. Dark wood fretboard look. Also known as a random scale generator or scale practice randomizer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f3ead7; --panel:#fbf6ea; --ink:#2a1d14; --muted:#7a6650; --line:#c9b898; --accent:#8c2f1b; --btn-ink:#fbf6ea;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#1d140e; --panel:#2a1d14; --ink:#f3ead7; --muted:#b39e82; --line:#4a3626; --accent:#e0a458; --btn-ink:#1d140e; }
+}
+:root[data-theme="dark"]{ --bg:#1d140e; --panel:#2a1d14; --ink:#f3ead7; --muted:#b39e82; --line:#4a3626; --accent:#e0a458; --btn-ink:#1d140e; }
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Iowan Old Style","Times New Roman",serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:560px;padding:28px 20px 40px}
+h1{font-size:1.6rem;margin:0 0 4px;font-weight:700;letter-spacing:.01em}
+p.sub{margin:0 0 24px;color:var(--muted);font-size:1rem}
+.board{border:1px solid var(--line);background:var(--panel);border-radius:6px;overflow:hidden}
+.row{display:grid;grid-template-columns:110px 1fr;align-items:center;border-top:1px solid var(--line);min-height:104px;padding:0 20px}
+.row:first-child{border-top:0}
+.label{color:var(--muted);font-size:.95rem}
+.val{font-size:3.4rem;font-weight:700;line-height:1;text-align:right;font-variant-numeric:lining-nums}
+.val.pop{animation:pop .22s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.val.pop{animation:none}}
+button.roll{display:block;width:100%;margin-top:18px;padding:18px;font:inherit;font-size:1.25rem;font-weight:700;background:var(--accent);color:var(--btn-ink);border:0;border-radius:6px;cursor:pointer}
+button.roll:active{transform:translateY(1px)}
+button.roll:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.hint{margin:10px 0 0;color:var(--muted);font-size:.9rem;text-align:center}
+.hist{margin-top:28px}
+.hist h2{font-size:1rem;margin:0 0 8px;color:var(--muted);font-weight:400}
+.hist ol{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:1.05rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Scale Roulette</h1>
+  <p class="sub">One press gives you a key, a mode and a box to play.</p>
+
+  <div class="board empty" id="board" aria-live="polite">
+    <div class="row"><div class="label">Key</div><div class="val" id="key">–</div></div>
+    <div class="row"><div class="label">Scale</div><div class="val" id="mode">–</div></div>
+    <div class="row"><div class="label">Box</div><div class="val" id="box">–</div></div>
+  </div>
+
+  <button class="roll" id="roll" type="button">Roll a scale</button>
+  <p class="hint">Space or Enter also rolls.</p>
+
+  <section class="hist" id="histWrap" hidden>
+    <h2>Previous rolls</h2>
+    <ol id="hist"></ol>
+  </section>
+</main>
+<script>
+(function(){
+  var keys=["C","D\u266D","D","E\u266D","E","F","F\u266F","G","A\u266D","A","B\u266D","B"];
+  var modes=["Major","Minor"];
+  var boards=[1,2,3,4,5];
+  var board=document.getElementById("board");
+  var els={key:document.getElementById("key"),mode:document.getElementById("mode"),box:document.getElementById("box")};
+  var hist=document.getElementById("hist"), histWrap=document.getElementById("histWrap");
+  var last=null, past=[];
+
+  function pick(a){return a[Math.floor(Math.random()*a.length)];}
+
+  function roll(){
+    var r;
+    do { r={key:pick(keys),mode:pick(modes),box:pick(boards)}; }
+    while(last && r.key===last.key && r.mode===last.mode && r.box===last.box);
+    if(last){ past.unshift(last); past=past.slice(0,5); renderHist(); }
+    last=r;
+    board.classList.remove("empty");
+    els.key.textContent=r.key;
+    els.mode.textContent=r.mode;
+    els.box.textContent=r.box;
+    Object.keys(els).forEach(function(k){
+      els[k].classList.remove("pop");
+      void els[k].offsetWidth;
+      els[k].classList.add("pop");
+    });
+  }
+
+  function renderHist(){
+    histWrap.hidden=false;
+    hist.innerHTML="";
+    past.forEach(function(p){
+      var li=document.createElement("li");
+      var a=document.createElement("span"); a.textContent=p.key+" "+p.mode.toLowerCase();
+      var b=document.createElement("span"); b.textContent="Box "+p.box;
+      li.appendChild(a); li.appendChild(b); hist.appendChild(li);
+    });
+  }
+
+  var btn=document.getElementById("roll");
+  btn.addEventListener("click",roll);
+  document.addEventListener("keydown",function(e){
+    if(e.code==="Space" && document.activeElement!==btn){ e.preventDefault(); roll(); }
+  });
+})();
+</script>
+</body>
+</html>
